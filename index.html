@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>WEB-GALAXY</title>
+<meta name="description" content="The galaxy, the stars around us, the solar system and its planets, in pixel art you can fly through.">
+<link rel="icon" href="favicon.svg">
+<style>
+  @font-face { font-family: Precinct; src: url(fonts/precinct.woff) format('woff') }
+  * { box-sizing: border-box; margin: 0 }
+  html, body { height: 100%; overflow: hidden; background: #000; color: #c4e6fc; font: 16px/1.35 Precinct, ui-monospace, monospace }
+  canvas { position: fixed; inset: 0; image-rendering: pixelated; touch-action: none; cursor: grab }
+  canvas:active { cursor: grabbing }
+  header { position: fixed; top: 0; left: 0; right: 0; padding: 12px 20px; display: flex; flex-wrap: wrap; gap: 0 22px; align-items: center; pointer-events: none }
+  header * { pointer-events: auto }
+  header b { font-weight: 400; color: #f8b448; margin-right: 8px }
+  nav { display: flex; gap: 0 18px; flex-wrap: wrap; margin-right: auto }
+  a, button { font: inherit; color: #9accf6; background: none; border: 0; padding: 8px 0; text-decoration: none; cursor: pointer }
+  a:hover, button:hover, a[aria-current], [aria-pressed=true] { color: #fff }
+  a[aria-current], #rates [aria-pressed=true] { box-shadow: inset 0 -2px #f8b448 }
+  :focus-visible { outline: 2px solid #f8b448; outline-offset: 2px }
+  [hidden] { display: none !important }
+  #panel { position: fixed; left: 20px; bottom: 18px; max-width: min(400px, calc(100vw - 40px)); pointer-events: none; text-shadow: 0 0 4px #000, 1px 1px #000, -1px -1px #000 }
+  h1 { font-size: 32px; line-height: 1.1; font-weight: 400; color: #fff }
+  #note { margin-top: 6px }
+  #facts { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 10px }
+  dt { color: #72ace8 } dd { color: #fcd884 }
+  #tools { position: fixed; right: 20px; bottom: 12px; text-align: right; text-shadow: 1px 1px #000, -1px -1px #000 }
+  #tools > div { display: flex; gap: 0 18px; justify-content: flex-end; align-items: center; flex-wrap: wrap }
+  #rates { display: flex; gap: 0 18px; flex-wrap: wrap; justify-content: flex-end }
+  #tools #clock { display: block } #clock > div { display: flex; gap: 0 18px; justify-content: flex-end; align-items: center }
+  #date { color: #fcd884; font-size: 24px }
+  #labels button { position: fixed; left: 0; top: 0; padding: 0 6px; line-height: 22px; white-space: nowrap; color: #c4e6fc; text-shadow: 1px 1px #000, -1px 1px #000, 1px -1px #000, -1px -1px #000 }
+  #labels button:disabled { color: #72ace8; pointer-events: none }
+  #labels button:not(:disabled):hover { color: #f8b448 }
+  @media (max-width: 760px) {
+    header { padding: 8px 14px } header b { display: none } nav { gap: 0 14px }
+    #tools { left: 14px; right: 14px; bottom: 6px } #tools > div, #tools #clock > div { justify-content: flex-start; gap: 0 14px }
+    #panel { left: 14px; bottom: 88px; max-width: calc(100vw - 28px) } h1 { font-size: 24px }
+  }
+  @media (max-height: 460px) { #note { display: none } }
+</style>
+<canvas role="img" aria-label="The picture. Drag to turn it, scroll to move closer."></canvas>
+<div id="labels"></div>
+<header><b>WEB-GALAXY</b><nav id="nav" aria-label="Places"></nav><button data-do="names" aria-pressed="true">Names</button><button data-do="save">Save</button></header>
+<main id="panel"><h1></h1><p id="note"></p><dl id="facts"></dl></main>
+<div id="tools">
+  <div id="turn"><button data-do="back">Back</button><button data-do="prev">Previous</button><button data-do="next">Next</button></div>
+  <div id="clock"><div><span id="date"></span><button data-do="today">Today</button></div><div id="rates"></div></div>
+</div>
+<script type="module" src="js/main.js"></script>
+</html>
