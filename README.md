@@ -22,8 +22,13 @@ It runs in the browser: https://saulofilho.github.io/WEB-GALAXY/
 ## Hands
 
 Drag to turn, scroll or pinch to move. Keep scrolling past the end of a place to fall into the next one.
-Arrow keys turn, or change planet and star. `1` `2` `3` choose a place, `Esc` goes back, `N` hides the names, `S` saves the picture.
+Arrow keys turn, or change planet and star. `1` `2` `3` choose a place, `Esc` goes back, `N` hides the names, `M` turns the sound on, `S` saves the picture.
 Every place has its own address, such as `#saturn` or `#betelgeuse`.
+
+## Sound
+
+Off until you press Sound. Slow chords and bells, made live, with different chords for each place: big stars are low, small ones high.
+In the solar system every planet rings its own note each time it finishes an eighth of its orbit, so time you speed up is time you hear.
 
 ## What is real and what is not
 
@@ -40,7 +45,7 @@ Scenes paint in full colour, then everything is forced onto one fixed palette of
 - `js/pal.js`: the palette, the dither, the water.
 - `js/draw.js`: a lit ball with rings and shadows, a star, the background sky.
 - `js/worlds.js`, `js/land.js`: the surfaces. `js/orbits.js`, `js/stars.js`: the data.
-- `js/scenes.js`: the places. `js/main.js`: moving between them.
+- `js/music.js`: the music. `js/scenes.js`: the places. `js/main.js`: moving between them.
 
 ## Run
 

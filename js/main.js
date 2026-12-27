@@ -3,6 +3,8 @@ import { SCENES } from './scenes.js';
 import { PLANETS, texture } from './worlds.js';
 import { STARS } from './stars.js';
 import { clamp, smooth } from './noise.js';
+import { band, PLANET_NOTE } from './music.js';
+import { position } from './orbits.js';
 
 const $ = s => document.querySelector(s), canvas = $('canvas'), ctx = canvas.getContext('2d'), calm = matchMedia('(prefers-reduced-motion: reduce)');
 let A, B, img, px, S = 4;
@@ -13,6 +15,27 @@ function size() {
 }
 addEventListener('resize', size); size();
 
+// ---- sound: nothing exists until the first press
+let audio = null, tune = null, sound = false;
+async function toggleSound() {
+  sound = !sound; $('[data-do=sound]').setAttribute('aria-pressed', sound);
+  if (!audio) { audio = new (window.AudioContext || window.webkitAudioContext)(); tune = band(audio, Date.now()); tune.place(now); setInterval(() => { if (sound && audio.state === 'running') tune.pump(audio.currentTime + 2.5); }, 400); }
+  if (sound) await audio.resume();
+  const g = tune.out.gain, t = audio.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(sound ? .8 : 0, t, sound ? .7 : .25);
+  if (!sound) setTimeout(() => { if (!sound) audio.suspend(); }, 1500);
+}
+document.addEventListener('visibilitychange', () => { if (audio) document.hidden || !sound ? audio.suspend() : audio.resume(); });
+// In the solar system every planet rings each time it finishes an eighth of its orbit.
+const eighth = {}, rang = {}; let lastRing = 0;
+function ringPlanets() {
+  for (const p of PLANETS) {
+    const [x, y] = position(p.id, ms), k = Math.floor((Math.atan2(y, x) + Math.PI) / Math.PI * 4) % 8, was = eighth[p.id]; eighth[p.id] = k;
+    if (was === undefined || was === k || !sound || audio.state !== 'running') continue;
+    const n = audio.currentTime; if (n - lastRing < .2 || n - (rang[p.id] || -9) < 1.4) continue;
+    lastRing = rang[p.id] = n; tune.bell(PLANET_NOTE[p.id], n, 1.1, clamp(x / Math.hypot(x, y), -1, 1) * .7);
+  }
+}
+
 // ---- where we are
 let now, view, prev = null, t = 0, ms = Date.now(), rate = 0, names = true, touched = false, age = 0;
 const start = s => ({ ...s.home, at: [0, 0, 0] });
@@ -21,7 +44,7 @@ function go(id, { push = true, cut = false } = {}) {
   const deeper = s.parent === now?.id || (s.star && now?.id === 'stars') || (now?.id === 'galaxy' && s.id !== 'galaxy');
   const side = now?.planet && s.planet || now?.star && s.star;
   prev = now && !cut ? { s: now, v: { ...view, at: [...view.at] }, p: 0, dir: side ? 0 : deeper ? 1 : -1, to: s.planet && now.where ? now.where(s.id, ms) : s.star && now.id === 'stars' ? s.star.pos : now.focus(t) } : null;
-  now = s; view = start(s); age = 0; touched = false; if (calm.matches && s.arrive) Object.assign(view, { yaw: s.arrive.yaw, pitch: s.arrive.pitch, zoom: s.arrive.zoom });
+  now = s; tune?.place(s); view = start(s); age = 0; touched = false; if (calm.matches && s.arrive) Object.assign(view, { yaw: s.arrive.yaw, pitch: s.arrive.pitch, zoom: s.arrive.zoom });
   if (push && location.hash.slice(1) !== id) history.pushState(null, '', '#' + id);
   panel();
 }
@@ -31,7 +54,7 @@ addEventListener('popstate', () => go(fromHash(), { push: false }));
 // ---- words
 const nav = $('#nav'), facts = $('#facts');
 const TOP = [['galaxy', 'Galaxy'], ['stars', 'Stars'], ['system', 'Solar system']];
-nav.innerHTML = TOP.map(([id, n]) => `<a href="#${id}" data-go="${id}">${n}</a>`).join('');
+nav.innerHTML = TOP.map(([id, n]) => `<a href="#${id}" data-go="${id}">${id === 'system' ? '<span class="wide">Solar system</span><span class="short">System</span>' : n}</a>`).join('');
 const worlds = $('#worlds');
 worlds.innerHTML = PLANETS.map(p => `<a href="#${p.id}" data-go="${p.id}">${p.name}</a>`).join('');
 let factKey = '';
@@ -58,7 +81,7 @@ setRate(1);
 document.addEventListener('click', e => {
   const q = e.target.closest('[data-go],[data-rate],[data-do]'); if (!q) return; e.preventDefault();
   if (q.dataset.go) go(q.dataset.go); else if (q.dataset.rate) setRate(+q.dataset.rate);
-  else ({ prev: () => step(-1), next: () => step(1), back: () => go(now.parent), today: () => { ms = Date.now(); setRate(0); }, names: toggleNames, save })[q.dataset.do]();
+  else ({ prev: () => step(-1), next: () => step(1), back: () => go(now.parent), today: () => { ms = Date.now(); setRate(0); }, names: toggleNames, sound: toggleSound, save })[q.dataset.do]();
 });
 function toggleNames() { names = !names; $('[data-do=names]').setAttribute('aria-pressed', names); }
 function save() {
@@ -101,7 +124,7 @@ for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, e => 
 canvas.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-clamp(e.deltaY * (e.deltaMode ? 20 : 1), -120, 120) * .0022)); }, { passive: false });
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
-  const k = { ArrowLeft: () => now.planet || now.star ? step(-1) : turn(-40, 0), ArrowRight: () => now.planet || now.star ? step(1) : turn(40, 0), ArrowUp: () => turn(0, -30), ArrowDown: () => turn(0, 30), '+': () => zoom(1.2), '=': () => zoom(1.2), '-': () => zoom(1 / 1.2), Escape: () => now.parent && go(now.parent), 1: () => go('galaxy'), 2: () => go('stars'), 3: () => go('system'), n: toggleNames, s: save }[e.key];
+  const k = { ArrowLeft: () => now.planet || now.star ? step(-1) : turn(-40, 0), ArrowRight: () => now.planet || now.star ? step(1) : turn(40, 0), ArrowUp: () => turn(0, -30), ArrowDown: () => turn(0, 30), '+': () => zoom(1.2), '=': () => zoom(1.2), '-': () => zoom(1 / 1.2), Escape: () => now.parent && go(now.parent), 1: () => go('galaxy'), 2: () => go('stars'), 3: () => go('system'), n: toggleNames, m: toggleSound, s: save }[e.key];
   if (k) { e.preventDefault(); k(); }
 });
 
@@ -111,7 +134,7 @@ let last = 0, shown = '';
 function tick(n) {
   requestAnimationFrame(tick); const dt = Math.min(.05, (n - last) / 1000 || 0); if (n - last < 30) return; last = n;
   t += dt * (calm.matches ? .25 : 1); age += dt; view.age = age; // moons start from the same place on every visit
-  if (now.clock) { ms = clamp(ms + dt * 1000 * (RATES[rate][1] ? RATES[rate][1] * 86400 : 1), MIN, MAX); const d = day.format(ms); if (d !== shown) $('#date').textContent = shown = d; }
+  if (now.clock) { ms = clamp(ms + dt * 1000 * (RATES[rate][1] ? RATES[rate][1] * 86400 : 1), MIN, MAX); const d = day.format(ms); if (d !== shown) $('#date').textContent = shown = d; ringPlanets(); }
   if (!touched && !calm.matches) {
     const a = now.arrive; if (a && age < a.secs) { const e = smooth(0, 1, age / a.secs); for (const k of ['yaw', 'pitch', 'zoom']) view[k] = now.home[k] + (a[k] - now.home[k]) * e; }
     else if (now.drift) view.yaw += dt * now.drift;

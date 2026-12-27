@@ -1,1 +1,1 @@
-{"type":"module","private":true,"scripts":{"test":"node test/check.mjs"}}
+{"type":"module","private":true,"scripts":{"test":"node --check js/main.js && node test/check.mjs"}}
