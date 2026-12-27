@@ -17,7 +17,7 @@ It runs in the browser: https://saulofilho.github.io/WEB-GALAXY/
 | Galaxy | about 16,000 points of light on the arms of the Milky Way. Tilt it flat and it hangs over still water |
 | Stars | 24 real stars in their real directions. Choose one to visit it, next to the Sun at the same scale |
 | Solar system | the eight planets where they are today, the asteroid belt, the first ice beyond Neptune. Run time up to a year a second |
-| Planets | each one lit by the Sun, with rings, main moons and the shadows they throw. The Earth's night side has cities |
+| Planets | pick one from the row at the top. Each one lit by the Sun, with rings, main moons and the shadows they throw. The Earth's night side has cities |
 
 ## Hands
 

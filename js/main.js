@@ -32,6 +32,8 @@ addEventListener('popstate', () => go(fromHash(), { push: false }));
 const nav = $('#nav'), facts = $('#facts');
 const TOP = [['galaxy', 'Galaxy'], ['stars', 'Stars'], ['system', 'Solar system']];
 nav.innerHTML = TOP.map(([id, n]) => `<a href="#${id}" data-go="${id}">${n}</a>`).join('');
+const worlds = $('#worlds');
+worlds.innerHTML = PLANETS.map(p => `<a href="#${p.id}" data-go="${p.id}">${p.name}</a>`).join('');
 let factKey = '';
 function showFacts() {
   const f = typeof now.facts === 'function' ? now.facts(ms) : now.facts || [], k = JSON.stringify(f); if (k === factKey) return; factKey = k;
@@ -42,6 +44,8 @@ function panel() {
   document.title = `${now.name} · WEB-GALAXY`;
   const top = now.planet || now.id === 'sun' ? 'system' : now.star ? 'stars' : now.id;
   nav.querySelectorAll('a').forEach(a => a.dataset.go === top ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  worlds.hidden = top !== 'system';
+  worlds.querySelectorAll('a').forEach(a => a.dataset.go === now.id ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   $('#clock').hidden = !now.clock; $('#turn').hidden = !(now.planet || now.star);
 }
 const LIST = { planet: PLANETS.map(p => p.id), star: STARS.map(s => s.id) };
