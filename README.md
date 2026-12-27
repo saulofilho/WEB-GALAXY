@@ -47,6 +47,7 @@ Scenes paint in full colour, then everything is forced onto one fixed palette of
     python3 -m http.server 9613
     npm test
     node tools/shot.mjs saturn.png saturn 20 4
+    node tools/share.mjs    # the picture shown when the link is shared
 
 After the galaxy and planet scenes of UNTAPPED, an [Atari Jaguar demo by Ky0l](https://www.youtube.com/watch?v=_q4qA6S41GM).
 Its code is not published; everything here is written from scratch. The font is PRECINCT, under the OFL (`fonts/OFL.txt`).
