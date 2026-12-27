@@ -16,7 +16,7 @@ It runs in the browser: https://saulofilho.github.io/WEB-GALAXY/
 | --- | --- |
 | Galaxy | about 16,000 points of light on the arms of the Milky Way. Tilt it flat and it hangs over still water |
 | Stars | 24 real stars in their real directions. Choose one to visit it, next to the Sun at the same scale |
-| Solar system | the eight planets where they are today, the asteroid belt, the first ice beyond Neptune. Run time up to a year a second |
+| Solar system | the eight planets, Pluto and Halley's Comet where they are today, the asteroid belt, the first ice beyond Neptune. Run time up to a year a second |
 | Planets | pick one from the row at the top. Each one lit by the Sun, with rings, main moons and the shadows they throw. The Earth's night side has cities |
 
 ## Hands
@@ -32,7 +32,7 @@ In the solar system every planet rings its own note each time it finishes an eig
 
 ## What is real and what is not
 
-- **Real:** the directions of the stars; the positions of the planets, from JPL's mean elements (good from 1800 to 2050); the time light takes to reach us today. `npm test` checks them against the 2020 great conjunction, two transits, a Mars opposition and an equinox.
+- **Real:** the directions of the stars; the positions of the planets, from JPL's mean elements (good from 1800 to 2050, a little rough after that); the time light takes to reach us today. `npm test` checks them against the 2020 great conjunction, two transits, a Mars opposition, an equinox, the New Horizons visit to Pluto, and Halley's passes in 1986 and 2061. Halley's dates before 1986 are off by some months or more, because Jupiter keeps changing its path.
 - **Rounded:** star sizes, temperatures and distances. Deneb's distance is uncertain.
 - **Squeezed:** distances between stars and between planets. Planets and moons are drawn far too big and too close.
 - **Drawn:** the planets' surfaces are noise and hand-placed shapes, not photographs. The Earth's coasts are a rough hand-made outline. The galaxy follows the known arms, but no point in it is a real star. The water under it is there because it looks good.
@@ -52,6 +52,7 @@ Scenes paint in full colour, then everything is forced onto one fixed palette of
     python3 -m http.server 9613
     npm test
     node tools/shot.mjs saturn.png saturn 20 4
+    node tools/make-film.mjs   # the film, into build/film/ (needs ffmpeg and Chrome)
     node tools/share.mjs    # the picture shown when the link is shared
 
 After the galaxy and planet scenes of UNTAPPED, an [Atari Jaguar demo by Ky0l](https://www.youtube.com/watch?v=_q4qA6S41GM).

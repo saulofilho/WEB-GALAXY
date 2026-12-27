@@ -1,4 +1,5 @@
-import { frame, RGBA, bayer8 } from './pal.js';
+import { frame, RGBA } from './pal.js';
+import { fall, dissolve } from './fall.js';
 import { SCENES } from './scenes.js';
 import { PLANETS, texture } from './worlds.js';
 import { STARS } from './stars.js';
@@ -56,7 +57,7 @@ const nav = $('#nav'), facts = $('#facts');
 const TOP = [['galaxy', 'Galaxy'], ['stars', 'Stars'], ['system', 'Solar system']];
 nav.innerHTML = TOP.map(([id, n]) => `<a href="#${id}" data-go="${id}">${id === 'system' ? '<span class="wide">Solar system</span><span class="short">System</span>' : n}</a>`).join('');
 const worlds = $('#worlds');
-worlds.innerHTML = PLANETS.map(p => `<a href="#${p.id}" data-go="${p.id}">${p.name}</a>`).join('');
+worlds.innerHTML = [...PLANETS, { id: 'halley', name: 'Halley' }].map(p => `<a href="#${p.id}" data-go="${p.id}">${p.name}</a>`).join('');
 let factKey = '';
 function showFacts() {
   const f = typeof now.facts === 'function' ? now.facts(ms) : now.facts || [], k = JSON.stringify(f); if (k === factKey) return; factKey = k;
@@ -71,7 +72,7 @@ function panel() {
   worlds.querySelectorAll('a').forEach(a => a.dataset.go === now.id ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   $('#clock').hidden = !now.clock; $('#turn').hidden = !(now.planet || now.star);
 }
-const LIST = { planet: PLANETS.map(p => p.id), star: STARS.map(s => s.id) };
+const LIST = { planet: [...PLANETS.map(p => p.id), 'halley'], star: STARS.map(s => s.id) };
 function step(d) { const l = now.planet ? LIST.planet : now.star ? LIST.star : null; if (l) go(l[(l.indexOf(now.id) + d + l.length) % l.length]); }
 const RATES = [['Real time', 0], ['1 day/s', 1], ['1 month/s', 30.4], ['1 year/s', 365.25]];
 $('#rates').innerHTML = RATES.map(([n], i) => `<button data-rate="${i}">${n}</button>`).join('');
@@ -129,7 +130,7 @@ addEventListener('keydown', e => {
 });
 
 // ---- time
-const MIN = Date.UTC(1800, 0, 2), MAX = Date.UTC(2049, 11, 30), FALL = 1.5, day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const MIN = Date.UTC(1800, 0, 2), MAX = Date.UTC(2099, 11, 30), FALL = 1.5, day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 let last = 0, shown = '';
 function tick(n) {
   requestAnimationFrame(tick); const dt = Math.min(.05, (n - last) / 1000 || 0); if (n - last < 30) return; last = n;
@@ -141,10 +142,9 @@ function tick(n) {
   }
   want = [];
   if (prev) {
-    prev.p += dt / (prev.dir && !calm.matches ? FALL : .6); const p = Math.min(1, prev.p), e = p * p * (3 - 2 * p), m = calm.matches ? 0 : prev.dir;
-    const a = { ...prev.v, zoom: prev.v.zoom * Math.exp(m * e * 2.6), at: m > 0 ? prev.to.map((q, i) => prev.v.at[i] + (q - prev.v.at[i]) * Math.min(1, e * 1.6)) : prev.v.at }, b = { ...view, zoom: view.zoom * Math.exp(-m * (1 - e) * 1.8) };
+    prev.p += dt / (prev.dir && !calm.matches ? FALL : .6); const p = Math.min(1, prev.p), [a, b] = fall(p, calm.matches ? 0 : prev.dir, prev.v, view, prev.to);
     prev.s.draw(A, a, t, null, ms); now.draw(B, b, t, null, ms);
-    const cut = smooth(.35, .9, p), { W } = A; for (let i = 0; i < px.length; i++) px[i] = RGBA[bayer8(i % W, i / W | 0) < cut ? B.idx[i] : A.idx[i]];
+    dissolve(p, A, B, (i, c) => { px[i] = RGBA[c]; });
     if (p >= 1) prev = null;
   } else { now.draw(A, view, t, ui, ms); for (let i = 0; i < px.length; i++) px[i] = RGBA[A.idx[i]]; }
   ctx.putImageData(img, 0, 0); placeLabels();
@@ -152,5 +152,5 @@ function tick(n) {
 go(fromHash(), { push: false, cut: true });
 requestAnimationFrame(tick);
 // Paint the planets' maps while nobody is waiting for them.
-const todo = [...LIST.planet, 'star', 'moon', 'io', 'europa', 'callisto', 'titan'], idle = window.requestIdleCallback || (f => setTimeout(f, 200));
+const todo = [...PLANETS.map(p => p.id), 'comet', 'charon', 'star', 'moon', 'io', 'europa', 'callisto', 'titan'], idle = window.requestIdleCallback || (f => setTimeout(f, 200));
 (function next() { const id = todo.shift(); if (id) idle(() => { texture(id); next(); }); })();

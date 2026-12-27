@@ -15,6 +15,7 @@ export const PLANETS = [
   { id: 'saturn', name: 'Saturn', km: 116460, day: '10 h 33 min', year: '29.5 years', tilt: 26.7, spin: 1.6, atmo: [rgb('gold', 6), .04], ring: 'saturn', note: 'The rings are ice, wide as a planet and in most places only about ten metres thick.', moons: [['Rhea', 2.65, .035, 4.5, 'europa'], ['Titan', 3.3, .08, 15.9, 'titan']] },
   { id: 'uranus', name: 'Uranus', km: 50724, day: '17 h 14 min, on its side', year: '84 years', tilt: 82, spin: -1.1, atmo: [rgb('teal', 4), .06], ring: 'uranus', note: 'It lies on its side, so each pole has 42 years of day and 42 of night.', moons: [['Titania', 2.6, .04, 8.7, 'moon']] },
   { id: 'neptune', name: 'Neptune', km: 49244, day: '16 h 6 min', year: '165 years', tilt: 28.3, spin: 1.1, atmo: [rgb('ice', 1), .08], note: 'The windiest planet. It has gone round the Sun only once since it was found, in 1846.', moons: [['Triton', 2.4, .06, -5.9, 'europa']] },
+  { id: 'pluto', name: 'Pluto', km: 2377, day: '6.4 days, backwards', year: '248 years', tilt: 58, spin: -.3, atmo: [rgb('ice', 1), .025], note: 'A dwarf planet, smaller than our Moon, with a heart of frozen nitrogen. Its moon Charon is half as wide as it is.', moons: [['Charon', 2.2, .51, 6.4, 'charon']] },
 ];
 
 // Rings: for a distance in planet radii, how solid (0-1) and how bright.
@@ -59,6 +60,14 @@ const PAINT = {
     const k = craters(8, 380, .13), M = [[-20, 35, 20, 15], [18, 28, 12, 11], [30, 8, 14, 11], [52, 16, 8, 8], [-52, 10, 20, 26], [-38, -23, 9, 9], [-15, -20, 13, 8], [48, -4, 13, 9], [34, -15, 7, 7]];
     return (x, y, z, lon, lat) => { let m = 9; for (const q of M) m = Math.min(m, spot(lon, lat, ...q)); m += (fbm(x * 6, y * 6, z * 6) - .5) * .7; return ramp(c('grey2 grey3 grey4 grey5 grey6 grey7'), .42 + fbm(x * 5, y * 5, z * 5) * .45 - .32 * (1 - smooth(.75, 1.15, m)) + k(x, y, z) * .9 + .3 * smooth(.45, .1, spot(lon, lat, -11, -43, 9, 9))); };
   },
+  pluto: () => { const k = craters(31, 130, .07); return (x, y, z, lon, lat) => {
+    const j = fbm(x * 5, y * 5, z * 5, 5) - .5, u = lon / 25, v = (lat - 8) / 25, heart = Math.hypot(u, v - .55 * Math.sqrt(Math.abs(u))) + j * .35;
+    if (heart < 1) return ramp(c('sand7 ice5 sand7 sand6'), .45 + j * 1.5 + (u > 0 ? .3 : 0));
+    const dark = smooth(1.2, .8, Math.min(spot(lon, lat, -75, -8, 42, 11), spot(lon, lat, 95, -6, 38, 10)) + j * 1.3);
+    return ramp(c('sand0 sand1 sand2 sand4 sand5 sand6 sand7'), .66 + j * .8 + (lat > 58 ? .1 : 0) - dark * .62 + k(x, y, z) * .7);
+  }; },
+  charon: () => { const k = craters(41, 200, .09); return (x, y, z, lon, lat) => { const n = fbm(x * 4, y * 4, z * 4), v = .3 + n * .55 + k(x, y, z) * .8 - (Math.abs(lat + 4 + n * 9) < 2.5 ? .25 : 0); return lat > 58 + n * 20 ? ramp(c('sand0 sand1 sand2 sand3'), v) : ramp(c('grey2 grey3 grey4 grey5 grey6'), v); }; },
+  comet: () => { const k = craters(51, 90, .16); return (x, y, z) => ramp(c('grey0 grey1 gold0 grey2 grey3 grey4'), .12 + fbm(x * 4, y * 4, z * 4) * .75 + k(x, y, z)); },
   callisto: () => { const k = craters(21, 500, .08); return (x, y, z) => ramp(c('gold0 sand0 grey2 grey3 grey5 grey7'), .2 + fbm(x * 4, y * 4, z * 4) * .5 + Math.max(0, k(x, y, z)) * 2); },
   europa: () => (x, y, z) => { const w = fbm(x * 3, y * 3, z * 3); return ramp(c('sand3 sand5 sand6 sand7 ice5 ice5'), .85 - smooth(.93, 1, ridge(fbm(x * 3 + w, y * 3, z * 3 + w, 3))) * .7 - smooth(.55, .75, w) * .3); },
   io: () => { const k = craters(3, 60, .1); return (x, y, z) => { const v = k(x, y, z); return v < -.05 ? rgb('fire', 0) : ramp(c('gold3 gold4 gold5 gold6 gold7 gold5'), fbm(x * 4, y * 4, z * 4) * 1.4 - .2 + v); }; },

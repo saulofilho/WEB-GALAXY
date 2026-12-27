@@ -103,13 +103,25 @@ const starScene = s => ({
 const PATHS = Object.fromEntries(PLANETS.map(p => [p.id, path(p.id, 420).map(squeeze)]));
 const ROCKS = (() => { const r = rng(9), l = []; const put = (n, a0, a1, h, cols, skip = []) => { while (n) { const a = a0 + (a1 - a0) * (r() + r()) / 2; if (skip.some(g => Math.abs(a - g) < .035)) continue; const q = r() * 6.283; l.push([a, q, (r() - .5) * h, cols[r() * cols.length | 0]]); n--; } }; put(750, 2.05, 3.35, .16, [P.grey[3], P.grey[4], P.sand[2], P.sand[3]], [2.5, 2.82, 2.96]); put(520, 37, 50, .6, [P.night[6], P.night[7], P.grey[3]]); return l; })();
 export const sizeOf = km => .085 * (km / 12742) ** .36;
+const HALLEY = path('halley', 420).map(squeeze);
+const DUST = (() => { const r = rng(61), g = () => r() + r() + r() - 1.5; return Array.from({ length: 260 }, () => [r(), g(), g(), r()]); })();
+/** The comet in the solar system: asleep far out, two tails near the Sun. They always point away from it. */
+function comet(fb, cam, ms, t, ui) {
+  let last = null; for (const q of [...HALLEY, HALLEY[0]]) { const s = project(cam, q); if (s && last) { const n = Math.min(600, Math.max(1, Math.abs(s[0] - last[0]), Math.abs(s[1] - last[1])) | 0); for (let j = 0; j < n; j++) { const X = last[0] + (s[0] - last[0]) * j / n | 0, Y = last[1] + (s[1] - last[1]) * j / n | 0; if ((X + Y) % 3 === 0) plot(fb, X, Y, P.teal[1]); } } last = s; }
+  const real = position('halley', ms), au = Math.hypot(...real), at = squeeze(real), was = squeeze(position('halley', ms - 86400000 * 4)), R = Math.hypot(...at), out = at.map(v => v / R), back = was.map((v, i) => v - at[i]), bl = Math.hypot(...back) || 1, wake = clamp(1.25 - au / 5), len = 1.5 * wake;
+  if (wake > 0) for (const [d, a, b, k] of DUST) {
+    const q = (d + t * .25) % 1, gold = k > .5, bend = gold ? q * q * len * .55 / bl : 0, w = q * (gold ? .13 : .05) * wake + .01, p = project(cam, at.map((v, i) => v + out[i] * q * len + back[i] * bend + (i === 0 ? a : i === 1 ? b : (a - b) * .7) * w));
+    if (p && q < .25 + k) plot(fb, p[0], p[1], gold ? P.gold[q < .3 ? 7 : q < .6 ? 6 : 4] : P.ice[q < .3 ? 4 : q < .6 ? 2 : 0]);
+  }
+  const s = project(cam, at); if (s) { sparkle(fb, s[0], s[1], P.teal[5], P.teal[3], wake > 0 ? 2 : 1); ui?.label([s[0], s[1] + 3], "Halley's Comet", 'halley', 6); }
+}
 const WARM = new Set(['venus', 'mars', 'jupiter', 'saturn']);
 const system = {
   id: 'system', name: 'The solar system', min: .6, max: 14, home: { yaw: -1.2, pitch: .5, zoom: 1 }, drift: .012, clock: true, focus: () => [0, 0, 0],
   note: 'Every planet is where it really is on this date. Distances are squeezed and the planets are drawn far too big, or you would see nothing.',
   where: (id, ms) => squeeze(position(id, ms)),
   draw(fb, v, t, ui, ms) {
-    clear(fb); const cam = camera(fb, v, 5.9, 17); sky(fb, cam, t, 0, false);
+    clear(fb); const cam = camera(fb, v, 6.2, 17); sky(fb, cam, t, 0, false);
     const now = PLANETS.map(p => ({ p, at: squeeze(position(p.id, ms)) })), yr = (ms / 86400000 + 2440587.5) / 365.25;
     for (const [a, q, z, c] of ROCKS) { const n = q + (yr % 5000) * 6.2832 / a ** 1.5, r = Math.sqrt(a), s = project(cam, [Math.cos(n) * r, Math.sin(n) * r, z]); if (s) plot(fb, s[0], s[1], c); }
     for (const { p, at } of now) {
@@ -120,6 +132,7 @@ const system = {
         last = s;
       }
     }
+    comet(fb, cam, ms, t, ui);
     const things = [{ sun: 1, at: [0, 0, 0] }, ...now].map(o => ({ ...o, s: project(cam, o.at) })).filter(o => o.s).sort((a, b) => b.s[2] - a.s[2]);
     for (const { sun, p, at, s } of things) {
       if (sun) { const R = .27 * s[3]; starBall(fb, s[0], s[1], R, cam, 5772, t, .8); ui?.label([s[0], s[1] + R], 'The Sun', 'sun', 8); continue; }
@@ -132,18 +145,18 @@ const system = {
 };
 
 // ---------------------------------------------------------------- one planet
-const FACE = { earth: .95, mars: 1.1, jupiter: -.75 }; // which side greets you: South America, the great canyon, the red spot
-const DEC = { earth: .3, saturn: .3, mars: .2, uranus: .75, neptune: .3, jupiter: .05 };
+const FACE = { earth: .95, mars: 1.1, jupiter: -.75, pluto: 1 }; // which side greets you: South America, the great canyon, the red spot, the heart
+const DEC = { earth: .3, saturn: .3, mars: .2, uranus: .75, neptune: .3, jupiter: .05, pluto: .3 };
 const planetScene = p => {
   const dec = DEC[p.id] ?? .03, sun = [Math.cos(dec), 0, Math.sin(dec)], roll = p.tilt * Math.PI / 180 * (p.id === 'uranus' ? 1 : .7);
   return {
     id: p.id, name: p.name, planet: p, roll, min: .35, max: 5, parent: 'system', note: p.note, focus: () => [0, 0, 0],
-    home: { yaw: 2.35, pitch: .06, zoom: 1.15 }, arrive: { yaw: .75, pitch: p.ring ? .3 : .14, zoom: p.ring === 'saturn' ? .72 : p.ring ? .85 : 1, secs: 6 },
+    home: { yaw: 2.35, pitch: .06, zoom: 1.15 }, arrive: { yaw: .75, pitch: p.ring ? .3 : .14, zoom: p.ring === 'saturn' ? .72 : p.id === 'pluto' ? .78 : p.ring ? .85 : 1, secs: 6 },
     facts: ms => { const a = position(p.id, ms), e = position('earth', ms), min = Math.hypot(a[0] - e[0], a[1] - e[1], a[2] - e[2]) * 8.3167, h = Math.floor(min / 60); return [['Width', `${p.km.toLocaleString('en')} km`], ['Day', p.day], ['Year', p.year], p.id === 'earth' ? ['Sunlight takes', '8 min to get here'] : ['Light from it reaches us in', `${h ? h + ' h ' : ''}${Math.round(min % 60)} min`]]; },
     draw(fb, v, t, ui) {
       clear(fb); const b = basis(v.yaw, v.pitch), R = Math.min(fb.W * .8, fb.H) * .41 * v.zoom, X = fb.W / 2, Y = fb.H * .46, c = Math.cos(roll), s = Math.sin(roll);
       sky(fb, b, t, -roll);
-      const moons = p.moons.map(([name, r, size, days, tex], i) => { const a = i * 2.1 + (p.id === 'earth' ? .5 : 5.2) + (v.age ?? 6) * .22 * Math.sign(days) / Math.abs(days / p.moons[0][3]) ** .6, at = [Math.cos(a) * r, Math.sin(a) * r, 0], x = dot(at, b.r), y = dot(at, b.u), h = dot(at, sun); return { name, at, size, tex, near: dot(at, b.f), x: X + (x * c - y * s) * R, y: Y - (x * s + y * c) * R, dark: h < 0 && Math.hypot(at[0] - sun[0] * h, at[1] - sun[1] * h, at[2] - sun[2] * h) < 1 }; });
+      const moons = p.moons.map(([name, r, size, days, tex], i) => { const a = i * 2.1 + ({ earth: .5, pluto: .3 }[p.id] ?? 5.2) + (v.age ?? 6) * .22 * Math.sign(days) / Math.abs(days / p.moons[0][3]) ** .6, at = [Math.cos(a) * r, Math.sin(a) * r, 0], x = dot(at, b.r), y = dot(at, b.u), h = dot(at, sun); return { name, at, size, tex, near: dot(at, b.f), x: X + (x * c - y * s) * R, y: Y - (x * s + y * c) * R, dark: h < 0 && Math.hypot(at[0] - sun[0] * h, at[1] - sun[1] * h, at[2] - sun[2] * h) < 1 }; });
       const moon = m => { const q = Math.max(1, m.size * R); ball(fb, m.x, m.y, q, b, { tex: m.tex, sun, roll, shade: m.dark ? .06 : 1 }); if (ui && (m.near > 0 || Math.hypot(m.x - X, m.y - Y) > R)) ui.label([m.x, m.y + q + 1], m.name, null, 3); };
       moons.filter(m => m.near <= 0).forEach(moon);
       ball(fb, X, Y, R, b, { tex: p.id, spin: (v.age ?? 6) * .09 * p.spin + (FACE[p.id] || 0), sun, atmo: p.atmo, warm: WARM.has(p.id), ring: p.ring, roll, moons: moons.map(m => [m.at, m.size]) });
@@ -152,5 +165,28 @@ const planetScene = p => {
     },
   };
 };
-export const SCENES = Object.fromEntries([galaxy, stars, system, ...PLANETS.map(planetScene), ...STARS.map(starScene)].map(s => [s.id, s]));
+// ---------------------------------------------------------------- the comet, close up
+const halley = {
+  id: 'halley', name: "Halley's Comet", planet: { id: 'halley' }, min: .4, max: 4, parent: 'system', focus: () => [0, 0, 0], home: { yaw: 1.9, pitch: .1, zoom: .8 }, arrive: { yaw: 1.1, pitch: .2, zoom: 1, secs: 7 }, drift: .03,
+  note: 'A dark lump of ice and dust. This is how it looks near the Sun. For most of its life it is asleep, far from here.',
+  facts: ms => { const a = position('halley', ms), e = position('earth', ms), min = Math.hypot(...a.map((v, i) => v - e[i])) * 8.3167, h = Math.floor(min / 60); return [['Length', '15 km'], ['Year', 'about 75 years'], ['Next visit', 'July 2061'], ['Light from it reaches us in', `${h ? h + ' h ' : ''}${Math.round(min % 60)} min`]]; },
+  draw(fb, v, t) {
+    clear(fb); const b = basis(v.yaw, v.pitch), R = Math.min(fb.W * .8, fb.H) * .17 * v.zoom, X = fb.W * .46, Y = fb.H * .46, sun = [Math.cos(.12), 0, Math.sin(.12)], turn = t * .12;
+    sky(fb, b, t);
+    const to = p => [X + dot(p, b.r) * R, Y - dot(p, b.u) * R], c = fb.rgb;
+    // The haze around it, stretched away from the Sun.
+    const away = [-dot(sun, b.r), -dot(sun, b.u)];
+    for (let y = 0, i = 0; y < fb.H; y++) for (let x = 0; x < fb.W; x++, i += 3) { const p = (x - X) / R, q = (Y - y) / R, l = Math.max(0, p * away[0] + q * away[1]), d = Math.hypot(p - away[0] * l * .92, q - away[1] * l * .92), e = Math.exp(-d * (1.5 / (1 + l * .16))) * Math.exp(-l * .1), n = .75 + .5 * noise(p * 1.3 + 40 - away[0] * t * .5, q * 1.3 + 40 - away[1] * t * .5, 3); c[i] += 34 * e * n; c[i + 1] += 150 * e * n; c[i + 2] += 165 * e * n; }
+    const long = [Math.cos(turn) * .9, Math.sin(turn) * .9, .25], ends = [[long.map(v => v * .62), .82], [long.map(v => -v * .72), .62], [long.map(v => v * -.05), .55]].sort((p, q) => dot(p[0], b.f) - dot(q[0], b.f));
+    for (const [p, s] of ends) ball(fb, ...to(p), R * s, b, { tex: 'comet', spin: turn, sun });
+    // Jets: gas leaves the warm side, then the Sun pushes it back.
+    for (const [d, a, g, k] of DUST) for (let j = 0; j < 2; j++) {
+      const q = (d + j * .5 + t * .11) % 1, m = q * 5, side = Math.floor(k * 5) * 1.3 + turn, dir = [Math.cos(side) * .5 + .75, Math.sin(side) * .8, Math.sin(side * 2.3) * .6];
+      const p = dir.map((v, i) => v * (.75 + Math.min(m, 1.5 + m * .22)) + (i === 1 ? a : g) * .1 * m - sun[i] * m * m * .3), s = to(p), l = Math.hypot(s[0] - X, s[1] - Y) / R;
+      if (dot(p, b.f) < 0 && l < 1.2) continue; plot(fb, s[0], s[1], q < .18 ? P.ice[5] : q < .4 ? P.teal[5] : q < .7 ? P.teal[4] : P.teal[2], k > .6 ? 2 : 1);
+    }
+    quantize(fb);
+  },
+};
+export const SCENES = Object.fromEntries([galaxy, stars, system, ...PLANETS.map(planetScene), halley, ...STARS.map(starScene)].map(s => [s.id, s]));
 stars.parent = 'galaxy'; system.parent = 'stars'; galaxy.into = 'stars'; stars.into = 'system';

@@ -1,0 +1,27 @@
+<!doctype html><meta charset="utf-8"><title>Sound for the film</title>
+<style>@font-face { font-family: Precinct; src: url(../fonts/precinct.woff) }</style>
+<script type="module">
+// Opened by make-film.mjs in a hidden Chrome. Renders the music and the letters, and posts both back.
+import { band, PLANET_NOTE } from '../js/music.js';
+import { SCENES } from '../js/scenes.js';
+import { PLANETS } from '../js/worlds.js';
+import { position } from '../js/orbits.js';
+import { LENGTH, SHOTS, CAPTIONS, LABELS, LINK, TITLE, date } from './film-script.mjs';
+try {
+  const PRE = 5, R = 48000, ctx = new OfflineAudioContext(2, (PRE + LENGTH) * R, R), b = band(ctx, 11), parts = [[0, 'galaxy'], [PRE + 13.2, 'system'], [PRE + 25.8, 'saturn']];
+  b.out.gain.setValueAtTime(.8, 0); b.out.gain.setValueAtTime(.8, PRE + LENGTH - 2.4); b.out.gain.linearRampToValueAtTime(0, PRE + LENGTH - .05);
+  const play = i => { b.place(SCENES[parts[i][1]]); b.pump(parts[i + 1]?.[0] ?? PRE + LENGTH); };
+  play(0); parts.slice(1).forEach(([t], i) => ctx.suspend(t).then(() => { play(i + 1); ctx.resume(); }));
+  SHOTS.slice(1).forEach((s, i) => { const n = [78, 81, 77, 74, 79, 76][i]; b.bell(n, PRE + s.at + .7, 1.2, -.3); b.bell(n - 12, PRE + s.at + .7, .9, .3); });
+  [74, 81, 88].forEach((n, i) => b.bell(n, PRE + TITLE + i * .28, 1.1, i * .4 - .4));
+  const was = {}; for (let t = 15.5; t < 21.5; t += 1 / 60) for (const p of PLANETS) { const [x, y] = position(p.id, date(t)), k = Math.floor((Math.atan2(y, x) + Math.PI) / Math.PI * 4) % 8; if (was[p.id] !== undefined && was[p.id] !== k) b.bell(PLANET_NOTE[p.id], PRE + t, 1, x / Math.hypot(x, y) * .7); was[p.id] = k; }
+  const buf = await ctx.startRendering(), L = buf.getChannelData(0), Q = buf.getChannelData(1), pcm = new Float32Array(LENGTH * R * 2);
+  for (let i = 0; i < LENGTH * R; i++) { pcm[i * 2] = L[i + PRE * R]; pcm[i * 2 + 1] = Q[i + PRE * R]; }
+  await document.fonts.load('16px Precinct');
+  const words = {}; for (const [size, w] of [...CAPTIONS.flatMap(c => c.slice(2).map((w, i) => [i ? 16 : 32, w])), ...LABELS.map(l => [16, l[2]]), [16, LINK]]) {
+    const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }); c.width = 380; c.height = size + 8; g.font = size + 'px Precinct'; g.textBaseline = 'alphabetic'; g.fillText(w, 0, size); const d = g.getImageData(0, 0, c.width, c.height).data, wide = Math.ceil(g.measureText(w).width);
+    words[w] = { wide, size, rows: Array.from({ length: c.height }, (_, y) => Array.from({ length: Math.min(c.width, wide + 1) }, (_, x) => d[(y * c.width + x) * 4 + 3] > 127 ? 1 : 0).join('')) };
+  }
+  await fetch('/words', { method: 'POST', body: JSON.stringify(words) }); await fetch('/sound', { method: 'POST', body: pcm.buffer });
+} catch (e) { await fetch('/error', { method: 'POST', body: e.stack }); }
+</script>

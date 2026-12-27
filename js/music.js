@@ -6,14 +6,14 @@ const LOOPS = { // MIDI notes, lowest first
   system: [[38, 53, 57, 64], [34, 53, 57, 62], [41, 55, 60, 64], [36, 55, 62, 64]],
 };
 const MOODS = { warm: [[0, 19, 23, 28], [5, 17, 24, 28]], cold: [[0, 19, 22, 27], [-4, 19, 24, 27]], giant: [[0, 12, 19, 26], [-2, 10, 17, 24]] };
-const WORLDS = { mercury: [45, 'cold'], venus: [44, 'warm'], earth: [43, 'warm'], mars: [41, 'cold'], jupiter: [36, 'giant'], saturn: [38, 'giant'], uranus: [39, 'cold'], neptune: [34, 'cold'] };
+const WORLDS = { mercury: [45, 'cold'], venus: [44, 'warm'], earth: [43, 'warm'], mars: [41, 'cold'], jupiter: [36, 'giant'], saturn: [38, 'giant'], uranus: [39, 'cold'], neptune: [34, 'cold'], pluto: [40, 'cold'], halley: [47, 'cold'] };
 /** The chords of a place. Big stars are low, small ones high; hot ones are cold in mood. */
 export function chords(s) {
   if (LOOPS[s.id]) return LOOPS[s.id];
   const [root, mood] = WORLDS[s.id] || [Math.round(clamp(49 - 4.5 * Math.log10(s.star.size), 34, 53)), s.star.temp > 7500 ? 'cold' : 'warm'];
   return MOODS[mood].map(c => c.map(n => n + root));
 }
-export const PLANET_NOTE = { mercury: 86, venus: 81, earth: 79, mars: 77, jupiter: 69, saturn: 65, uranus: 62, neptune: 57 };
+export const PLANET_NOTE = { mercury: 86, venus: 81, earth: 79, mars: 77, jupiter: 69, saturn: 65, uranus: 62, neptune: 57, pluto: 50 };
 const hz = n => 440 * 2 ** ((n - 69) / 12), BAR = 13;
 
 export function band(ctx, seed = 7) {
