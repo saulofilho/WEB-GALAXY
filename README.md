@@ -47,6 +47,10 @@ Scenes paint in full colour, then everything is forced onto one fixed palette of
 - `js/worlds.js`, `js/land.js`: the surfaces. `js/orbits.js`, `js/stars.js`: the data.
 - `js/music.js`: the music. `js/scenes.js`: the places. `js/main.js`: moving between them.
 
+## Install it
+
+WEB-GALAXY is an app: install it from the browser menu ("Install", or "Add to Home Screen" on a phone) and it opens in its own window, also without internet. `sw.js` lists the files it keeps; it is generated, and needs a rebuild when a file is added, renamed or removed.
+
 ## Run
 
     python3 -m http.server 9613
